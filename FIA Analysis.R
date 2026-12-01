@@ -125,20 +125,40 @@ volume_county <- volume_county %>%
     VOLCFGRS
   )
 
+
+# STATE LEVEL CALCULATIONS
+
+volume_state <- volume_county %>%
+  group_by(YEAR) %>%
+  summarise(
+    VOLCFNET = sum(VOLCFNET, na.rm = TRUE),
+    VOLCFGRS = sum(VOLCFGRS, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  arrange(YEAR) %>%
+  select(
+    YEAR,
+    VOLCFNET,
+    VOLCFGRS
+  )
+
 #print("--- FIA: VOLCFNET & VOLCFGRS by County within" + state + " ---")
 #print(volume_county)
 
-# create the results/{statename} folder if it doesn't exist
+# create the results/{statename} folder if it doesn't exist - parent folder
 results_path <- paste0("Results/", gsub(" ", "_", state_name))
 
-dir.create(results_path, recursive = TRUE, showWarnings = FALSE)
+county_path <- file.path(results_path, "county-level")
+state_path <- file.path(results_path, "state-level")
+
+dir.create(county_path, recursive = TRUE, showWarnings = FALSE)
+dir.create(state_path, recursive = TRUE, showWarnings = FALSE)
 
 # gather all data for the years available
 years <- sort(unique(volume_county$YEAR))
 
-# export one cvs year for each year
+# export one cvs year for each year - county level
 for (yr in years) {
-
   yearly_data <- volume_county %>%
     filter(YEAR == yr) %>%
     select(
@@ -148,16 +168,9 @@ for (yr in years) {
       VOLCFGRS
     )
 
-  filename <- paste0(
-    results_path,
-    "/FIA_VOLCFNET_VOLCFGRS_",
-    gsub(" ", "_", state_name),
-    "_",
-    yr,
-    ".csv"
+  filename <- file.path(
+    county_path, paste0("FIA_VOLCFNET_VOLCFGRS_", gsub(" ", "_", state_name),"_", yr, ".csv")
   )
-
-  print(filename)
 
   write.csv(
     yearly_data,
@@ -165,5 +178,19 @@ for (yr in years) {
     row.names = FALSE
   )
 
-  cat("Saved:", filename, "\n")
+  cat("Saved County Data:", filename, "\n")
 }
+
+# export one cvs for the state level data 
+
+state_filename <- file.path(
+  state_path, paste0("FIA_VOLCFNET_VOLCFGRS_", gsub(" ", "_", state_name), "_LEVEL.csv")
+)
+
+write.csv(
+  volume_state,
+  state_filename,
+  row.names = FALSE
+)
+
+cat("Saved State Data:", state_filename, "\n")
